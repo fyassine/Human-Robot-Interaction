@@ -1,20 +1,16 @@
 # Human-Robot Interaction: Real-Time Safety Shield for Human-Robot Collaboration
 
-**Vicon motion capture → UDP → ROS 2 Jazzy → [SaRA safety shield](https://gitlab.lrz.de/cps-robotics/sara-shield) (C++) → RViz, with RL-agent deployment on a real Schunk arm. It slows or stops the robot before a human can be hit.**
+**Vicon motion capture → UDP → ROS 2 Jazzy → [SaRA safety shield](https://gitlab.lrz.de/cps-robotics/sara-shield) (C++) → RViz, with RL-agent deployment on a real Schunk arm. <1 ms UDP latency and <10 ms safety response, validated on a real robot in cube-stacking and screwing tasks.**
 
 ![ROS 2 Jazzy](https://img.shields.io/badge/ROS%202-Jazzy-22314E?logo=ros)
 ![C++](https://img.shields.io/badge/C%2B%2B-00599C?logo=cplusplus)
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
 
-<!-- TODO (biggest win): replace with a GIF, e.g. docs/demo.gif, of the RViz view with a human approaching the robot.
-     Convert a screencast: ffmpeg -i screwing.webm -vf "fps=12,scale=720:-1" -loop 0 docs/demo.gif -->
-<!-- ![Demo: robot slows down as a tracked human approaches (RViz)](docs/demo.gif) -->
+![Demo: real lab setup (left) and live RViz view (right). Human reach capsules in red, robot capsules in green.](docs/demo.gif)
 
-> Screencasts of the real setup (assembly / screwing tasks):
-> [screwing](safety_demo/src/human_motion_tracker/human_motion_tracker/Screencasts/screwing.webm) ·
-> [screwing 3](safety_demo/src/human_motion_tracker/human_motion_tracker/Screencasts/screwing3.webm) ·
-> [cubes](safety_demo/src/human_motion_tracker/human_motion_tracker/Screencasts/cubes.webm)
+> Full 54 s clip (cube stacking + screwing, real robot next to RViz): [docs/demo.mp4](docs/demo.mp4) ·
+> Project poster: [docs/poster.pdf](docs/poster.pdf)
 
 ---
 
@@ -29,15 +25,16 @@ Collaborative robots must keep working while a person is in their workspace. Thi
 
 ## Key results
 
-<!-- TODO: fill with your measured numbers. Hiring managers scan this table first. Delete rows you can't back up. -->
+| Metric | Result | Notes |
+|---|---|---|
+| UDP latency, Speedgoat → ROS 2 | **< 1 ms** | dedicated Ethernet link |
+| Safety response (human detected → shield active) | **< 10 ms** | measured on the lab setup |
+| Human tracking | **9 body points** (27 values), Vicon @ 100 Hz | head, hands, elbows, shoulders, collar, torso |
+| Shield update rate | 1 kHz tick | `sample_time = 0.001 s` in `safety_shield_node` |
+| Robots supported | RobCo, Panda, Schunk | `config/robot_parameters_*.yaml` |
+| Tasks recorded | cube stacking, puzzle solving, screwing | dataset generation for HRI |
 
-| Metric | This work | Baseline | How measured |
-|---|---|---|---|
-| End-to-end latency (Vicon frame → shield output) | _X_ ms | _Y_ ms (no shield / ROS bridge) | _timestamps on `/human_measurements` vs. `/goal_joint_states`_ |
-| Shield update rate | 1 kHz (`sample_time = 0.001 s`) | n/a | configured in `safety_shield_node` |
-| Human tracking rate | 100 Hz (UDP → `human_measurements`) | n/a | configured in `human_motion_tracker` |
-| Collision-free runs | _N / M_ | _N / M_ (shield OFF) | _scenario description_ |
-| Robots supported | Schunk (real), Panda, RobCo (configs) | n/a | `config/robot_parameters_*.yaml` |
+Full write-up on the [poster](docs/poster.pdf). Not yet measured: collision-free run counts against a shield-OFF baseline.
 
 ## Architecture
 
@@ -52,7 +49,7 @@ flowchart LR
     RL[RL agent<br/>human-robot-gym] -->|UDP| ROB
 ```
 
-Tracked joints: head, both hands, elbows, shoulders, collar, torso. All are shifted to table level (+0.185 m) before reaching the shield.
+Tracked points: head, both hands, elbows, shoulders, collar, torso. All are shifted to table level (+0.185 m) before reaching the shield.
 
 ## Quickstart (Docker, ROS 2 Jazzy)
 
@@ -83,22 +80,23 @@ Other launch files: `rviz.launch.py` (visualization), `safety.launch_panda.py`, 
 
 - `sara_shield` is a private dependency, so the build can't be reproduced without LRZ GitLab access.
 - Safety rests on the Vicon feed. If tracking drops out, the behaviour depends on the measurement timeout.
-- The numbers in the results table still have to be measured and filled in on the real setup.
+- Latency numbers come from the lab setup; a shield-ON vs. shield-OFF collision comparison is still to be done.
+- Future work (from the poster): ML-based human motion prediction, multi-robot collaboration, redundant safety mechanisms for industrial deployment.
 - Not yet done: pinned dependency versions, CI (build + `colcon test`), and an automated replay test using the recorded motions (`motion_replay.py`).
 - Large binaries (model checkpoints, screencasts, logs, datasets) should move to Git LFS or releases.
 
 ## My role & context
 
-<!-- TODO: fill in -->
-- **Context:** _chair / lab, course or thesis, e.g. "Chair of … , TUM, summer 2023 / 2025"_
-- **Team:** _solo / team of N_
-- **What I built:** ROS 2 Jazzy port of the safety demo (`human_motion_tracker`, `safety_shield_node`, `simple_goal_publisher`), Docker build, launch/config for three robots, UDP→ROS tracker. _Add: Vicon→BVH→MuJoCo pipeline, RL deployment, etc., whichever are yours._
-- **Built on:** [sara-shield](https://gitlab.lrz.de/cps-robotics/sara-shield) and [human-robot-gym](https://gitlab.lrz.de/cps-rl/human-robot-gym) (lab projects, not mine).
+- **Context:** HRI lab project, Technical University of Munich (TUM), summer semester 2025. Supervisor: Julian Balletshofer.
+- **Team:** solo.
+- **What I built:** the ROS 2 Jazzy pipeline from Vicon to the safety shield (UDP client, `human_motion_tracker`, coordinate transformation to the robot frame, table-level alignment), the `safety_shield_node` integration with launch and config for three robots, the Docker build, CSV logging, RViz visualization, and the recorded interaction dataset.
+- **Built on:** [SaRA](https://gitlab.lrz.de/cps-robotics/sara-shield) (Schepp et al., ICRA 2024) and [human-robot-gym](https://gitlab.lrz.de/cps-rl/human-robot-gym), lab projects that are not mine.
 
 ## Repository layout
 
 ```
 .
+├── docs/                             # poster, demo video/GIF, native install guide
 ├── safety_demo/                      # ROS 2 Jazzy workspace
 │   ├── docker/                       #   multi-stage Dockerfile + entrypoint
 │   ├── src/human_motion_tracker/     #   Vicon UDP → /human_measurements
@@ -118,4 +116,4 @@ Other launch files: `rviz.launch.py` (visualization), `safety.launch_panda.py`, 
 
 ## License
 
-_TODO: add a LICENSE file (MIT recommended unless the lab requires otherwise)._
+_TODO: add a LICENSE file (check with the lab first, since this builds on lab code)._
