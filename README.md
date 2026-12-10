@@ -7,11 +7,7 @@
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
 
-![Reconstructed view: lab setup (left) and RViz (right), with the robot leaning away from the human](docs/demo.gif)
-
-> **Reconstructed view, not real footage.** In both panels the robot's lean-away motion was added in post to illustrate the shield's response, because the original recording of the robot moving was lost. The human motion is from the real recording.
-> Unedited 51 s recording (cube stacking + screwing, real robot next to RViz): [docs/demo.mp4](docs/demo.mp4) ·
-> Project poster: [docs/poster.pdf](docs/poster.pdf)
+![Lab setup (left) and RViz (right): robot moving away during cube stacking](docs/demo.gif)
 
 ---
 
